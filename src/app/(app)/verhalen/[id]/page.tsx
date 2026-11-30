@@ -153,6 +153,8 @@ export default async function StoryPage({ params, searchParams }: {
               <LinkField label="Interviewdocument" name="interview_doc_url" value={story.interview_doc_url} />
               <LinkField label="Verhaal-doc" name="story_doc_url" value={story.story_doc_url} />
               <LinkField label="Drive-map" name="drive_folder_url" value={story.drive_folder_url} />
+              <LinkField label="Notion (oud)" name="notion_url" value={story.notion_url} />
+              <LinkField label="Canva" name="canva_url" value={story.canva_url} />
               <LinkField label="CMS (Strapi)" name="cms_url" value={story.cms_url} />
               <Field label="CMS-id" name="cms_id" value={story.cms_id} />
               <LinkField label="Live verhaal" name="live_url" value={story.live_url} />

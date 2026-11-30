@@ -19,6 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
   const merk = await getBrandFilter();
+  const { data: sizes } = await supabase.from("story_files").select("size_bytes");
+  const usedMb = (sizes ?? []).reduce((t, f) => t + (f.size_bytes ?? 0), 0) / 1024 / 1024;
+  const pct = Math.min(100, (usedMb / 1024) * 100);
   const path = (await headers()).get("x-pathname") ?? "/";
   const opts = [
     { key: "alle", label: "Alle" },
@@ -40,6 +43,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
         <Nav isAdmin={profile.role === "admin"} />
         <div className="mt-auto space-y-2 px-3 text-xs text-gray-500">
+          <div title="Bestanden in Supabase-opslag (gratis limiet 1 GB)">
+            <div className="mb-1 flex justify-between"><span>Opslag</span><span>{usedMb.toFixed(0)} MB / 1 GB</span></div>
+            <div className="h-1.5 rounded bg-gray-100"><div className={`h-1.5 rounded ${pct > 80 ? "bg-rose-500" : "bg-firm24"}`} style={{ width: `${Math.max(pct, 1)}%` }} /></div>
+          </div>
           <Link href="/account" className="block truncate hover:text-gray-800">{profile.name || profile.email}</Link>
           <form action="/auth/uitloggen" method="post"><button className="hover:text-gray-800">Uitloggen</button></form>
         </div>

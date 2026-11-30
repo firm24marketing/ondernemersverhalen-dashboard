@@ -23,6 +23,7 @@ function loadImage(src: string) {
 /**
  * Vervangt de Canva + TinyPNG-stap: kies een foto, sleep/zoom naar het 16:9-kader,
  * en sla op als [Bedrijf].png op 1920x1080, gecomprimeerd zoals TinyPNG (256 kleuren).
+ * Alleen de definitieve foto wordt opgeslagen, niet het origineel.
  */
 export function PhotoTool({
   storyId, companyName, altText, originals,
@@ -31,7 +32,6 @@ export function PhotoTool({
   originals: { name: string; url: string }[];
 }) {
   const [src, setSrc] = useState<string | null>(null);
-  const [newFile, setNewFile] = useState<File | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
@@ -45,7 +45,6 @@ export function PhotoTool({
 
   function pickFile(f: File | undefined) {
     if (!f) return;
-    setNewFile(f);
     setSrc(URL.createObjectURL(f));
     setZoom(1); setMsg(null);
   }
@@ -55,15 +54,7 @@ export function PhotoTool({
     setBusy(true); setMsg(null);
     try {
       const supabase = createClient();
-      // origineel bewaren als het een nieuw bestand is
-      if (newFile) {
-        const ext = newFile.name.slice(newFile.name.lastIndexOf(".")).toLowerCase();
-        const p = `${storyId}/foto_origineel/${Date.now()}-${slugify(companyName) || "foto"}${ext}`;
-        const { error } = await supabase.storage.from("verhalen").upload(p, newFile, { contentType: newFile.type });
-        if (error) throw error;
-        await registerFile({ storyId, kind: "foto_origineel", path: p, name: newFile.name, mime: newFile.type, size: newFile.size });
-      }
-
+      // Originelen worden bewust niet opgeslagen (opslag gratis Supabase is 1 GB); die staan in Drive.
       const img = await loadImage(src);
       const canvas = document.createElement("canvas");
       canvas.width = W; canvas.height = H;
@@ -80,7 +71,7 @@ export function PhotoTool({
       if (error) throw error;
       await registerFile({ storyId, kind: "foto_definitief", path, name, mime: "image/png", size: blob.size, width: W, height: H, altText: alt });
       setMsg(`Opgeslagen: ${name} (${(blob.size / 1024).toFixed(0)} kB)`);
-      setSrc(null); setNewFile(null);
+      setSrc(null);
       router.refresh();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Opslaan mislukt");
@@ -94,12 +85,12 @@ export function PhotoTool({
       <h3 className="font-medium">Foto op formaat maken (1920 × 1080)</h3>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label className="btn-secondary cursor-pointer">
-          Nieuwe foto kiezen
+          Foto kiezen (wordt niet bewaard, alleen het resultaat)
           <input type="file" accept="image/*" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
         </label>
         {originals.map((o) => (
           <button key={o.url} type="button" className="btn-secondary text-xs"
-            onClick={() => { setSrc(o.url); setNewFile(null); setZoom(1); setMsg(null); }}>
+            onClick={() => { setSrc(o.url); setZoom(1); setMsg(null); }}>
             Bewerk {o.name}
           </button>
         ))}

@@ -47,7 +47,7 @@ const STORY_FIELDS = [
   "brand", "language", "status_note", "company_name", "website", "slug",
   "first_response_at", "questionnaire_sent_at", "answers_received_at", "follow_up_at", "story_sent_at",
   "approved_at", "publish_date", "live_at",
-  "interview_doc_url", "story_doc_url", "drive_folder_url", "cms_id", "cms_url", "live_url", "linkedin_url",
+  "interview_doc_url", "story_doc_url", "drive_folder_url", "notion_url", "canva_url", "cms_id", "cms_url", "live_url", "linkedin_url",
   "title", "meta_title", "meta_description", "intro_quote", "story_markdown", "cta_variant_id", "notes",
 ] as const;
 

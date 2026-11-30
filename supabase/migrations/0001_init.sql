@@ -151,7 +151,7 @@ alter table public.stories
   add constraint stories_cta_fk foreign key (cta_variant_id) references public.cta_variants(id) on delete set null;
 
 -- updated_at automatisch bijwerken
-create or replace function public.touch_updated_at() returns trigger language plpgsql as $$
+create or replace function public.touch_updated_at() returns trigger language plpgsql set search_path = public as $$
 begin new.updated_at = now(); return new; end; $$;
 create trigger stories_touch before update on public.stories for each row execute function public.touch_updated_at();
 create trigger story_texts_touch before update on public.story_texts for each row execute function public.touch_updated_at();

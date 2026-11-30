@@ -23,7 +23,7 @@ export interface Story {
   follow_up_at: string | null; story_sent_at: string | null; approved_at: string | null;
   publish_date: string | null; live_at: string | null; photo_ok: boolean;
   interview_doc_url: string | null; story_doc_url: string | null; drive_folder_url: string | null;
-  cms_id: string | null; cms_url: string | null; live_url: string | null; linkedin_url: string | null;
+  cms_id: string | null; cms_url: string | null; notion_url: string | null; canva_url: string | null; live_url: string | null; linkedin_url: string | null;
   title: string | null; meta_title: string | null; meta_description: string | null; intro_quote: string | null;
   story_markdown: string | null; interview: unknown; cta_variant_id: string | null; notes: string | null;
   created_at: string; updated_at: string;
