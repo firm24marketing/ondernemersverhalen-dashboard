@@ -6,12 +6,13 @@ import { PIPELINE } from "@/lib/status";
 import { PipelineBoard } from "@/components/PipelineBoard";
 import { IconPlus, IconSearch } from "@/components/icons";
 
-export default async function PipelinePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = await searchParams;
+export default async function PipelinePage({ searchParams }: { searchParams: Promise<{ q?: string; sort?: string }> }) {
+  const { q, sort } = await searchParams;
+  const order = sort === "oud" ? "oud" : "nieuw";
   const supabase = await createClient();
   const merk = await getBrandFilter();
   const [stories, live] = await Promise.all([
-    listStories(supabase, merk, { q, statuses: PIPELINE }),
+    listStories(supabase, merk, { q, statuses: PIPELINE, withActivity: true }),
     countByStatus(supabase, merk, "live"),
   ]);
   const today = new Date().toISOString().slice(0, 10);
@@ -50,7 +51,21 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
 
       {q && <p className="text-sm text-gray-500">{stories.length} resultaten voor &ldquo;{q}&rdquo; · <Link href="/" className="text-firm24 hover:underline">wissen</Link></p>}
 
-      <PipelineBoard stories={stories} />
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-gray-500">Sorteren op laatste activiteit:</span>
+        <div className="inline-flex rounded-lg bg-gray-200/60 p-0.5">
+          {[{ k: "nieuw", l: "Recentste eerst" }, { k: "oud", l: "Oudste eerst" }].map((o) => (
+            <Link key={o.k} href={`/?sort=${o.k}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              className={`rounded-md px-3 py-1 ${order === o.k ? "bg-white font-medium shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>{o.l}</Link>
+          ))}
+        </div>
+        <span className="ml-2 flex items-center gap-3 text-xs text-gray-500">
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-400" /> 30+ dagen stil</span>
+          <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-500" /> 60+ dagen stil</span>
+        </span>
+      </div>
+
+      <PipelineBoard stories={stories} order={order} />
     </div>
   );
 }

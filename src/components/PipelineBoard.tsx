@@ -9,7 +9,7 @@ import { StoryCard } from "./StoryCard";
  * Pipeline met slepen: pak een kaart op en laat hem los in een andere kolom.
  * Onderaan verschijnen tijdens het slepen ook "Live" en "Geen interesse" als dropzone.
  */
-export function PipelineBoard({ stories: initial }: { stories: Story[] }) {
+export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: Story[]; order?: "nieuw" | "oud" }) {
   const [stories, setStories] = useState(initial);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<StoryStatus | null>(null);
@@ -49,7 +49,10 @@ export function PipelineBoard({ stories: initial }: { stories: Story[] }) {
       <div className="-mx-8 overflow-x-auto px-8 pb-6">
         <div className="flex gap-4">
           {PIPELINE.map((key) => {
-            const col = stories.filter((s) => s.status === key);
+            const col = stories.filter((s) => s.status === key).sort((a, b) => {
+              const x = a.last_activity ?? "", y = b.last_activity ?? "";
+              return order === "oud" ? x.localeCompare(y) : y.localeCompare(x);
+            });
             const info = statusInfo(key);
             const active = over === key && dragId && stories.find((s) => s.id === dragId)?.status !== key;
             return (

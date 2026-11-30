@@ -4,11 +4,11 @@ import type { Person, Story } from "./types";
 
 /** Velden die overzichten nodig hebben (geen verhaaltekst, interview of oude Sheet-rij). */
 export const LIST_COLUMNS =
-  "id, brand, language, status, status_note, company_name, follow_up_at, approved_at, publish_date, photo_ok, cms_id, live_url, linkedin_url, updated_at, story_people(id, name, email, is_primary, position)";
+  "id, brand, language, status, status_note, company_name, first_response_at, questionnaire_sent_at, answers_received_at, story_sent_at, follow_up_at, approved_at, publish_date, photo_ok, cms_id, live_url, linkedin_url, updated_at, story_people(id, name, email, is_primary, position)";
 
 export async function listStories(
   supabase: SupabaseClient, merk: BrandFilter,
-  opts: { q?: string; statuses?: string[]; publishedFrom?: string } = {},
+  opts: { q?: string; statuses?: string[]; publishedFrom?: string; withActivity?: boolean } = {},
 ) {
   let query = supabase.from("stories").select(LIST_COLUMNS).order("updated_at", { ascending: false });
   if (merk !== "alle") query = query.eq("brand", merk);
@@ -24,7 +24,30 @@ export async function listStories(
         .some((v) => v?.toLowerCase().includes(needle)));
   }
   for (const s of stories) s.story_people?.sort(sortPeople);
+  if (opts.withActivity && stories.length) await addLastActivity(supabase, stories);
   return stories;
+}
+
+/**
+ * Laatste activiteit per verhaal: de jongste van de fase-datums en van statuswijzigingen/notities
+ * in de historie. Systeemregels (zoals de overzetting uit de Sheet) tellen niet mee.
+ */
+async function addLastActivity(supabase: SupabaseClient, stories: Story[]) {
+  const latest = new Map<string, string>();
+  const ids = stories.map((s) => s.id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data } = await supabase.from("story_events").select("story_id, created_at")
+      .in("story_id", ids.slice(i, i + 200)).in("type", ["status", "notitie"]);
+    for (const e of data ?? []) {
+      const d = (e.created_at as string).slice(0, 10);
+      if (!latest.has(e.story_id) || latest.get(e.story_id)! < d) latest.set(e.story_id, d);
+    }
+  }
+  for (const s of stories) {
+    const dates = [s.first_response_at, s.questionnaire_sent_at, s.answers_received_at, s.story_sent_at, s.approved_at, latest.get(s.id)]
+      .filter(Boolean) as string[];
+    s.last_activity = dates.length ? dates.sort().at(-1)! : null;
+  }
 }
 
 export async function countByStatus(supabase: SupabaseClient, merk: BrandFilter, status: string) {

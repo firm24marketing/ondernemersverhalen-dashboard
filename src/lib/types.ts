@@ -28,4 +28,6 @@ export interface Story {
   story_markdown: string | null; interview: unknown; cta_variant_id: string | null; notes: string | null;
   created_at: string; updated_at: string;
   story_people?: Person[];
+  /** Afgeleid: meest recente activiteit (datums + statuswijzigingen/notities). */
+  last_activity?: string | null;
 }
