@@ -8,9 +8,8 @@ export default async function LivePage({ searchParams }: { searchParams: Promise
   const { toon } = await searchParams;
   const supabase = await createClient();
   const merk = await getBrandFilter();
-  const all = await listStories(supabase, merk);
   const status = toon === "afgevallen" ? "geen_interesse" : "live";
-  const rows = all.filter((s) => s.status === status)
+  const rows = (await listStories(supabase, merk, { statuses: [status] }))
     .sort((a, b) => (b.publish_date ?? b.updated_at).localeCompare(a.publish_date ?? a.updated_at));
   return (
     <div className="space-y-4">

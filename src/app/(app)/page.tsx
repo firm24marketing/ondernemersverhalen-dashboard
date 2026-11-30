@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getBrandFilter } from "@/lib/brand";
-import { listStories } from "@/lib/data";
+import { countByStatus, listStories } from "@/lib/data";
 import { PIPELINE, statusInfo } from "@/lib/status";
 import { StoryCard } from "@/components/StoryCard";
 
@@ -9,8 +9,10 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
   const { q } = await searchParams;
   const supabase = await createClient();
   const merk = await getBrandFilter();
-  const stories = await listStories(supabase, merk, q);
-  const live = stories.filter((s) => s.status === "live").length;
+  const [stories, live] = await Promise.all([
+    listStories(supabase, merk, { q, statuses: PIPELINE }),
+    countByStatus(supabase, merk, "live"),
+  ]);
   const today = new Date().toISOString().slice(0, 10);
   const actions = stories.filter((s) => s.follow_up_at && s.follow_up_at <= today && PIPELINE.includes(s.status));
 

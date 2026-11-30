@@ -18,15 +18,16 @@ export async function middleware(request: NextRequest) {
       },
     },
   );
-  const { data } = await supabase.auth.getUser();
+  const { data } = await supabase.auth.getClaims();
+  const loggedIn = !!data?.claims?.sub;
   const isLogin = request.nextUrl.pathname.startsWith("/login");
-  if (!data.user && !isLogin) {
+  if (!loggedIn && !isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
     return NextResponse.redirect(url);
   }
-  if (data.user && isLogin) {
+  if (loggedIn && isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     return NextResponse.redirect(url);

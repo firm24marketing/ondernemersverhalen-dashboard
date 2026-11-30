@@ -2,20 +2,36 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BrandFilter } from "./brand";
 import type { Person, Story } from "./types";
 
-export async function listStories(supabase: SupabaseClient, merk: BrandFilter, q?: string) {
-  let query = supabase.from("stories").select("*, story_people(*)").order("updated_at", { ascending: false });
+/** Velden die overzichten nodig hebben (geen verhaaltekst, interview of oude Sheet-rij). */
+export const LIST_COLUMNS =
+  "id, brand, language, status, status_note, company_name, follow_up_at, approved_at, publish_date, photo_ok, cms_id, live_url, linkedin_url, updated_at, story_people(id, name, email, is_primary, position)";
+
+export async function listStories(
+  supabase: SupabaseClient, merk: BrandFilter,
+  opts: { q?: string; statuses?: string[]; publishedFrom?: string } = {},
+) {
+  let query = supabase.from("stories").select(LIST_COLUMNS).order("updated_at", { ascending: false });
   if (merk !== "alle") query = query.eq("brand", merk);
-  const { data, error } = await query;
+  if (opts.statuses) query = query.in("status", opts.statuses);
+  if (opts.publishedFrom) query = query.gte("publish_date", opts.publishedFrom);
+  const { data, error } = await query.limit(2000);
   if (error) throw new Error(error.message);
-  let stories = (data ?? []) as Story[];
-  if (q) {
-    const needle = q.toLowerCase();
+  let stories = (data ?? []) as unknown as Story[];
+  if (opts.q) {
+    const needle = opts.q.toLowerCase();
     stories = stories.filter((s) =>
       [s.company_name, ...(s.story_people ?? []).flatMap((p) => [p.name, p.email])]
         .some((v) => v?.toLowerCase().includes(needle)));
   }
   for (const s of stories) s.story_people?.sort(sortPeople);
   return stories;
+}
+
+export async function countByStatus(supabase: SupabaseClient, merk: BrandFilter, status: string) {
+  let q = supabase.from("stories").select("id", { count: "exact", head: true }).eq("status", status);
+  if (merk !== "alle") q = q.eq("brand", merk);
+  const { count } = await q;
+  return count ?? 0;
 }
 
 export const sortPeople = (a: Person, b: Person) =>

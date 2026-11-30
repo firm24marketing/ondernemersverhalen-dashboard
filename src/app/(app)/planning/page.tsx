@@ -8,8 +8,13 @@ import { setPublishDate } from "../verhalen/actions";
 export default async function PlanningPage() {
   const supabase = await createClient();
   const merk = await getBrandFilter();
-  const stories = await listStories(supabase, merk);
   const twoWeeksAgo = new Date(Date.now() - 14 * 864e5);
+  const UNPLANNED = ["akkoord", "aanpassingen", "bij_ondernemer", "verhaal_check", "verhaal_schrijven"];
+  const [dated, open] = await Promise.all([
+    listStories(supabase, merk, { publishedFrom: twoWeeksAgo.toISOString().slice(0, 10) }),
+    listStories(supabase, merk, { statuses: UNPLANNED }),
+  ]);
+  const stories = [...dated, ...open.filter((s) => !dated.some((d) => d.id === s.id))];
   const slots = publishSlots(12, twoWeeksAgo);
   const today = new Date().toISOString().slice(0, 10);
   const byDate = new Map<string, typeof stories>();
@@ -22,7 +27,7 @@ export default async function PlanningPage() {
   const allDates = [...slots, ...extra].sort();
   const brandsShown = merk === "alle" ? ["firm24", "ligo"] : [merk];
   const freeSlots = slots.filter((d) => d >= today && brandsShown.some((b) => !(byDate.get(d) ?? []).some((s) => s.brand === b)));
-  const unplanned = stories.filter((s) => !s.publish_date && ["akkoord", "aanpassingen", "bij_ondernemer", "verhaal_check", "verhaal_schrijven"].includes(s.status));
+  const unplanned = stories.filter((s) => !s.publish_date && UNPLANNED.includes(s.status));
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">

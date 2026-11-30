@@ -1,26 +1,23 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCurrent } from "@/lib/supabase/server";
 import { getBrandFilter } from "@/lib/brand";
 import { Nav } from "@/components/Nav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/login");
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
+  const { supabase, user, profile } = await getCurrent();
+  if (!user) redirect("/login");
   if (!profile) {
     return (
       <main className="p-10 text-sm">
-        Je account ({data.user.email}) heeft nog geen toegang. Vraag de beheerder om je toe te voegen.
+        Je account ({user.email}) heeft nog geen toegang. Vraag de beheerder om je toe te voegen.
         <form action="/auth/uitloggen" method="post" className="mt-4"><button className="btn-secondary">Uitloggen</button></form>
       </main>
     );
   }
-  const merk = await getBrandFilter();
-  const { data: sizes } = await supabase.from("story_files").select("size_bytes");
-  const usedMb = (sizes ?? []).reduce((t, f) => t + (f.size_bytes ?? 0), 0) / 1024 / 1024;
+  const [merk, { data: usedBytes }] = await Promise.all([getBrandFilter(), supabase.rpc("storage_used_bytes")]);
+  const usedMb = Number(usedBytes ?? 0) / 1024 / 1024;
   const pct = Math.min(100, (usedMb / 1024) * 100);
   const path = (await headers()).get("x-pathname") ?? "/";
   const opts = [

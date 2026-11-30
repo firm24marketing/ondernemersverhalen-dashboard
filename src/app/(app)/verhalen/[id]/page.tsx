@@ -44,15 +44,14 @@ export default async function StoryPage({ params, searchParams }: {
   const { id } = await params;
   const tab = (await searchParams).tab ?? "overzicht";
   const supabase = await createClient();
-  const { data: storyRow } = await supabase.from("stories").select("*, story_people(*)").eq("id", id).maybeSingle();
-  if (!storyRow) notFound();
-  const story = storyRow as Story;
-  const people = ((story.story_people ?? []) as Person[]).sort(sortPeople);
-
-  const [{ data: filesData }, { data: eventsData }] = await Promise.all([
+  const [{ data: storyRow }, { data: filesData }, { data: eventsData }] = await Promise.all([
+    supabase.from("stories").select("*, story_people(*)").eq("id", id).maybeSingle(),
     supabase.from("story_files").select("*").eq("story_id", id).order("created_at", { ascending: false }),
     supabase.from("story_events").select("*").eq("story_id", id).order("created_at", { ascending: false }),
   ]);
+  if (!storyRow) notFound();
+  const story = storyRow as Story;
+  const people = ((story.story_people ?? []) as Person[]).sort(sortPeople);
   const files = (filesData ?? []) as StoryFile[];
   const events = (eventsData ?? []) as StoryEvent[];
 
