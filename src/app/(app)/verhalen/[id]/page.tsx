@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { CtaVariant, Person, Story, StoryEvent, StoryFile, StoryText } from "@/lib/types";
-import { STATUSES, fmtDate, statusInfo } from "@/lib/status";
-import { displayName, previousStory, sortPeople } from "@/lib/data";
-import { buildAltText, buildStrapiPackage, buildTitle, storyToHtml } from "@/lib/strapi";
+import type { Person, Story, StoryEvent, StoryFile } from "@/lib/types";
+import { STATUSES, statusInfo } from "@/lib/status";
+import { displayName, sortPeople } from "@/lib/data";
+import { buildAltText } from "@/lib/strapi";
 import {
-  addNote, deleteFile, deleteStory, removePerson, savePerson, saveText, setStatus, updateStory,
+  addNote, deleteFile, deleteStory, removePerson, savePerson, setStatus, updateStory,
 } from "../actions";
-import { CopyButton } from "@/components/CopyButton";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { FileUploader } from "@/components/FileUploader";
 import { PhotoTool } from "@/components/PhotoTool";
 
@@ -16,19 +16,9 @@ const TABS = [
   { key: "overzicht", label: "Overzicht" },
   { key: "verhaal", label: "Verhaal" },
   { key: "foto", label: "Foto & bestanden" },
-  { key: "teksten", label: "Teksten" },
-  { key: "strapi", label: "Strapi-pakket" },
   { key: "historie", label: "Historie" },
 ];
 
-const TEXT_KINDS = [
-  { kind: "linkedin", label: "LinkedIn-post" },
-  { kind: "instagram", label: "Instagram-story (citaat)" },
-  { kind: "mail_3", label: "Mail 3: verhaal ter review" },
-  { kind: "mail_datum", label: "Mail: voorstel publicatiedatum" },
-  { kind: "mail_5", label: "Mail 5: verhaal live + delen" },
-  { kind: "overig", label: "Overige notities / teksten" },
-];
 
 function Field({ label, name, value, type = "text", wide }: { label: string; name: string; value: string | null; type?: string; wide?: boolean }) {
   return (
@@ -59,17 +49,12 @@ export default async function StoryPage({ params, searchParams }: {
   const story = storyRow as Story;
   const people = ((story.story_people ?? []) as Person[]).sort(sortPeople);
 
-  const [{ data: filesData }, { data: textsData }, { data: eventsData }, { data: ctaData }, prev] = await Promise.all([
+  const [{ data: filesData }, { data: eventsData }] = await Promise.all([
     supabase.from("story_files").select("*").eq("story_id", id).order("created_at", { ascending: false }),
-    supabase.from("story_texts").select("*").eq("story_id", id),
     supabase.from("story_events").select("*").eq("story_id", id).order("created_at", { ascending: false }),
-    supabase.from("cta_variants").select("*").eq("brand", story.brand).eq("language", story.language).order("number"),
-    previousStory(supabase, story),
   ]);
   const files = (filesData ?? []) as StoryFile[];
-  const texts = (textsData ?? []) as StoryText[];
   const events = (eventsData ?? []) as StoryEvent[];
-  const ctas = (ctaData ?? []) as CtaVariant[];
 
   const signed = new Map<string, string>();
   if (files.length) {
@@ -77,18 +62,6 @@ export default async function StoryPage({ params, searchParams }: {
     data?.forEach((d) => d.signedUrl && d.path && signed.set(d.path, d.signedUrl));
   }
   const finalPhoto = files.find((f) => f.kind === "foto_definitief");
-
-  // CTA: gekozen variant, anders voorstel = volgende na de variant van het vorige verhaal
-  let cta = ctas.find((c) => c.id === story.cta_variant_id) ?? null;
-  let ctaSuggested = false;
-  if (!cta && ctas.length) {
-    const prevNum = ctas.find((c) => c.id === prev?.cta_variant_id)?.number ?? 0;
-    cta = ctas.find((c) => c.number > prevNum) ?? ctas[0];
-    ctaSuggested = true;
-  }
-  const prevPeople = ((prev?.story_people ?? []) as Person[]).sort(sortPeople);
-  const prevRef = prev ? { title: prev.title || buildTitle(prev, prevPeople), url: prev.live_url } : null;
-  const pkg = buildStrapiPackage(story, people, cta?.content ?? null, prevRef);
 
   const update = updateStory.bind(null, id);
   const info = statusInfo(story.status);
@@ -136,12 +109,7 @@ export default async function StoryPage({ params, searchParams }: {
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="1e reactie" name="first_response_at" value={story.first_response_at} type="date" />
               <Field label="Vragenlijst gestuurd" name="questionnaire_sent_at" value={story.questionnaire_sent_at} type="date" />
-              <Field label="Antwoorden binnen" name="answers_received_at" value={story.answers_received_at} type="date" />
-              <Field label="Actie op (maken en sturen)" name="follow_up_at" value={story.follow_up_at} type="date" />
-              <Field label="Verhaal gestuurd" name="story_sent_at" value={story.story_sent_at} type="date" />
-              <Field label="Akkoord" name="approved_at" value={story.approved_at} type="date" />
               <Field label="Publicatiedatum" name="publish_date" value={story.publish_date} type="date" />
-              <Field label="Live sinds" name="live_at" value={story.live_at} type="date" />
               <div className="flex items-end gap-2 pb-2 text-sm">
                 <input type="hidden" name="photo_ok_present" value="1" />
                 <input id="photo_ok" type="checkbox" name="photo_ok" defaultChecked={story.photo_ok} />
@@ -150,13 +118,8 @@ export default async function StoryPage({ params, searchParams }: {
             </div>
             <h3 className="pt-2 text-sm font-medium">Links</h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <LinkField label="Interviewdocument" name="interview_doc_url" value={story.interview_doc_url} />
-              <LinkField label="Verhaal-doc" name="story_doc_url" value={story.story_doc_url} />
-              <LinkField label="Drive-map" name="drive_folder_url" value={story.drive_folder_url} />
-              <LinkField label="Notion (oud)" name="notion_url" value={story.notion_url} />
+              <LinkField label="Google Doc" name="story_doc_url" value={story.story_doc_url ?? story.interview_doc_url} />
               <LinkField label="Canva" name="canva_url" value={story.canva_url} />
-              <LinkField label="CMS (Strapi)" name="cms_url" value={story.cms_url} />
-              <Field label="CMS-id" name="cms_id" value={story.cms_id} />
               <LinkField label="Live verhaal" name="live_url" value={story.live_url} />
               <LinkField label="LinkedIn-post" name="linkedin_url" value={story.linkedin_url} />
             </div>
@@ -204,17 +167,9 @@ export default async function StoryPage({ params, searchParams }: {
       )}
 
       {tab === "verhaal" && (
-        <form action={update} className="grid gap-5 lg:grid-cols-2">
-          <div className="card space-y-3 p-4">
-            <p className="text-xs text-gray-500">Lege regel tussen alinea&apos;s · <code>## Kop</code> voor een tussenkop · <code>&gt; citaat</code> voor een pull quote · <code>**vet**</code> · <code>[tekst](url)</code></p>
-            <textarea name="story_markdown" defaultValue={story.story_markdown ?? ""} rows={30} className="input font-mono text-xs" />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="IntroQuote / SummaryQuote (gouden tip)" name="intro_quote" value={story.intro_quote} wide />
-            </div>
-            <button className="btn">Opslaan</button>
-          </div>
-          <div className="card prose-sm space-y-3 p-4 text-sm [&_blockquote]:my-3 [&_blockquote]:text-center [&_blockquote]:italic [&_h2]:mt-4 [&_h2]:font-semibold [&_hr]:my-3 [&_p]:my-2 [&_a]:text-firm24 [&_a]:underline"
-            dangerouslySetInnerHTML={{ __html: storyToHtml(story, people) || "<p class='text-gray-400'>Nog geen verhaal.</p>" }} />
+        <form action={update} className="max-w-3xl space-y-3">
+          <RichTextEditor name="story_markdown" initial={story.story_markdown ?? ""} />
+          <button className="btn">Opslaan</button>
         </form>
       )}
 
@@ -254,65 +209,6 @@ export default async function StoryPage({ params, searchParams }: {
               {files.length === 0 && <p className="text-sm text-gray-400">Nog geen bestanden.</p>}
             </div>
           </div>
-        </div>
-      )}
-
-      {tab === "teksten" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {TEXT_KINDS.map((t) => {
-            const cur = texts.find((x) => x.kind === t.kind);
-            return (
-              <form key={t.kind} action={saveText.bind(null, id)} className="card space-y-2 p-4">
-                <input type="hidden" name="kind" value={t.kind} />
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium">{t.label}</h3>
-                  {cur?.content && <CopyButton text={cur.content} />}
-                </div>
-                <textarea name="content" defaultValue={cur?.content ?? ""} rows={8} className="input" />
-                <button className="btn-secondary px-2 py-1 text-xs">Opslaan</button>
-              </form>
-            );
-          })}
-        </div>
-      )}
-
-      {tab === "strapi" && (
-        <div className="space-y-4">
-          <form action={update} className="card flex flex-wrap items-end gap-3 p-4 text-sm">
-            <div className="min-w-72 flex-1"><label className="label">CTA &apos;Tot slot&apos;{ctaSuggested && " (voorstel: volgende in de rij)"}</label>
-              <select name="cta_variant_id" defaultValue={cta?.id ?? ""} className="input">
-                <option value="">Geen</option>
-                {ctas.map((c) => <option key={c.id} value={c.id}>Variant {c.number}: {c.content.slice(0, 70)}…</option>)}
-              </select></div>
-            <div className="min-w-60 flex-1"><label className="label">Titel (leeg = automatisch)</label><input name="title" defaultValue={story.title ?? ""} className="input" placeholder={buildTitle(story, people)} /></div>
-            <div className="w-48"><label className="label">Slug (leeg = automatisch)</label><input name="slug" defaultValue={story.slug ?? ""} className="input" /></div>
-            <button className="btn">Opslaan</button>
-          </form>
-          <div className="text-xs text-gray-500">
-            Vorig verhaal voor de CTA en de interne link: {prevRef ? <b>{prevRef.title}</b> : "geen (vul eerst een publicatiedatum in)"}
-            {prevRef?.url && <> · <a href={prevRef.url} target="_blank" className="text-firm24 hover:underline">{prevRef.url}</a></>}
-          </div>
-          <div className="card divide-y">
-            {([
-              ["Title", pkg.title], ["Slug", pkg.slug], ["MetaTitle", pkg.metaTitle], ["MetaDescription", pkg.metaDescription],
-              ["IntroQuote / SummaryQuote", pkg.introQuote], ["PublishedAt", pkg.publishedAt ? fmtDate(pkg.publishedAt) : ""],
-              ["Bestandsnaam foto", pkg.imageName], ["Alt-tekst foto", pkg.altText],
-            ] as const).map(([label, value]) => (
-              <div key={label} className="flex items-start gap-3 p-3 text-sm">
-                <div className="w-48 shrink-0 text-xs font-medium text-gray-500">{label}</div>
-                <div className="min-w-0 flex-1 break-words">{value || <span className="text-rose-600">ontbreekt</span>}</div>
-                {value && <CopyButton text={value} />}
-              </div>
-            ))}
-            <div className="space-y-2 p-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-medium text-gray-500">Content (HTML)</div>
-                {pkg.content && <CopyButton text={pkg.content} label="Kopieer HTML" />}
-              </div>
-              <pre className="max-h-96 overflow-auto rounded bg-gray-50 p-3 text-xs whitespace-pre-wrap">{pkg.content || "Nog geen verhaal."}</pre>
-            </div>
-          </div>
-          <p className="text-xs text-gray-500">IndexPage en CanonicalUrl aan · opslaan als draft, nooit publiceren · link naar het vorige verhaal pas op de publicatiedag toevoegen.</p>
         </div>
       )}
 
