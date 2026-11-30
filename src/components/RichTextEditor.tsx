@@ -101,10 +101,10 @@ export function RichTextEditor({ name, initial }: { name: string; initial: strin
   };
 
   return (
-    <div className="rounded-md border border-gray-300 bg-white focus-within:border-firm24 focus-within:ring-2 focus-within:ring-firm24/20">
-      <div className="flex gap-1 border-b border-gray-200 p-1.5">
-        <button type="button" onMouseDown={(e) => { e.preventDefault(); cmd("bold"); }} className="rounded px-2.5 py-1 text-sm font-bold hover:bg-gray-100" title="Vet (Cmd+B)">B</button>
-        <button type="button" onMouseDown={(e) => { e.preventDefault(); cmd("italic"); }} className="rounded px-2.5 py-1 text-sm italic hover:bg-gray-100" title="Cursief (Cmd+I)">I</button>
+    <div className="card overflow-hidden transition focus-within:border-firm24 focus-within:ring-4 focus-within:ring-firm24/10">
+      <div className="flex items-center gap-1 border-b border-gray-100 bg-gray-50/60 p-1.5">
+        <button type="button" onMouseDown={(e) => { e.preventDefault(); cmd("bold"); }} className="rounded-md px-2.5 py-1 text-sm font-bold text-gray-700 hover:bg-white hover:shadow-sm" title="Vet (Cmd+B)">B</button>
+        <button type="button" onMouseDown={(e) => { e.preventDefault(); cmd("italic"); }} className="rounded-md px-2.5 py-1 font-serif text-sm italic text-gray-700 hover:bg-white hover:shadow-sm" title="Cursief (Cmd+I)">I</button>
         <span className="ml-auto self-center pr-2 text-xs text-gray-400">Plakken uit Google Docs behoudt vet en cursief</span>
       </div>
       <div
@@ -114,7 +114,7 @@ export function RichTextEditor({ name, initial }: { name: string; initial: strin
         onInput={sync}
         onBlur={sync}
         onPaste={onPaste}
-        className="min-h-[28rem] p-4 text-sm leading-relaxed outline-none [&_p]:mb-3"
+        className="min-h-[32rem] px-6 py-5 text-[15px] leading-7 text-gray-800 outline-none [&_p]:mb-4"
       />
       <input type="hidden" name={name} value={md} />
     </div>

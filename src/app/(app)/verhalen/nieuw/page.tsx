@@ -1,30 +1,36 @@
+import Link from "next/link";
 import { createStory } from "../actions";
 import { getBrandFilter } from "@/lib/brand";
 import { STATUSES } from "@/lib/status";
+import { SubmitButton } from "@/components/SubmitButton";
+import { IconArrowLeft } from "@/components/icons";
 
 export default async function NewStoryPage() {
   const merk = await getBrandFilter();
   return (
-    <form action={createStory} className="card max-w-xl space-y-4 p-5">
-      <h1 className="text-lg font-semibold">Nieuw verhaal</h1>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div><label className="label">Merk</label>
-          <select name="brand" defaultValue={merk === "ligo" ? "ligo" : "firm24"} className="input">
-            <option value="firm24">Firm24</option><option value="ligo">Ligo</option></select></div>
-        <div><label className="label">Taal</label>
-          <select name="language" className="input"><option value="nl">NL</option><option value="en">EN</option></select></div>
-        <div><label className="label">Status</label>
-          <select name="status" className="input">{STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900"><IconArrowLeft /> Pipeline</Link>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Nieuw verhaal</h1>
+        <p className="text-sm text-gray-500">De rest (links, foto, verhaaltekst) vul je daarna in op de verhaalpagina.</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div><label className="label">Naam ondernemer</label><input name="name" required className="input" /></div>
-        <div><label className="label">E-mail</label><input name="email" type="email" className="input" /></div>
-        <div><label className="label">Aanspreekvorm (alt-tekst)</label>
-          <select name="gender" className="input"><option value="">Onbekend</option><option value="m">Oprichter</option><option value="v">Oprichtster</option></select></div>
-        <div><label className="label">Datum 1e reactie</label><input name="first_response_at" type="date" className="input" /></div>
-        <div className="sm:col-span-2"><label className="label">Bedrijfsnaam (mag later)</label><input name="company_name" className="input" /></div>
-      </div>
-      <button className="btn">Aanmaken</button>
-    </form>
+      <form action={createStory} className="card space-y-6 p-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div><label className="label" htmlFor="name">Naam ondernemer</label><input id="name" name="name" required className="input" autoFocus /></div>
+          <div><label className="label" htmlFor="email">E-mail</label><input id="email" name="email" type="email" className="input" /></div>
+          <div className="sm:col-span-2"><label className="label" htmlFor="company_name">Bedrijfsnaam <span className="font-normal text-gray-400">(mag later)</span></label><input id="company_name" name="company_name" className="input" /></div>
+        </div>
+        <div className="grid gap-4 border-t border-gray-100 pt-5 sm:grid-cols-4">
+          <div><label className="label">Merk</label>
+            <select name="brand" defaultValue={merk === "ligo" ? "ligo" : "firm24"} className="input"><option value="firm24">Firm24</option><option value="ligo">Ligo</option></select></div>
+          <div><label className="label">Taal</label>
+            <select name="language" className="input"><option value="nl">Nederlands</option><option value="en">Engels</option></select></div>
+          <div><label className="label">Status</label>
+            <select name="status" className="input">{STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
+          <div><label className="label">1e reactie</label><input name="first_response_at" type="date" className="input" /></div>
+        </div>
+        <div className="flex justify-end"><SubmitButton pendingText="Aanmaken…">Verhaal aanmaken</SubmitButton></div>
+      </form>
+    </div>
   );
 }

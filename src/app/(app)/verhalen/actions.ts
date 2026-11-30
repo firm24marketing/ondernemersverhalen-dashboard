@@ -64,14 +64,12 @@ export async function updateStory(id: string, form: FormData) {
   refresh(id);
 }
 
-export async function setStatus(id: string, form: FormData) {
+async function applyStatus(id: string, status: StoryStatus) {
   const { supabase } = await requireUser();
-  const status = String(form.get("status")) as StoryStatus;
-  if (!STATUSES.some((s) => s.key === status)) return;
+  if (!STATUSES.some((s) => s.key === status)) throw new Error("Onbekende status");
   const today = new Date().toISOString().slice(0, 10);
   const patch: Record<string, unknown> = { status };
   // datums automatisch invullen bij bepaalde stappen (alleen als ze nog leeg zijn)
-  const { data: cur } = await supabase.from("stories").select("*").eq("id", id).single();
   const autoDate: Partial<Record<StoryStatus, string>> = {
     vragenlijst_gestuurd: "questionnaire_sent_at",
     antwoorden_ontvangen: "answers_received_at",
@@ -80,9 +78,28 @@ export async function setStatus(id: string, form: FormData) {
     live: "live_at",
   };
   const field = autoDate[status];
-  if (field && cur && !cur[field]) patch[field] = today;
-  await supabase.from("stories").update(patch).eq("id", id);
+  if (field) {
+    const { data: cur } = await supabase.from("stories").select(field).eq("id", id).single();
+    if (cur && !(cur as unknown as Record<string, unknown>)[field]) patch[field] = today;
+  }
+  const { error } = await supabase.from("stories").update(patch).eq("id", id);
+  if (error) throw new Error(`Status opslaan mislukt: ${error.message}`);
+}
+
+export async function setStatus(id: string, form: FormData) {
+  await applyStatus(id, String(form.get("status")) as StoryStatus);
   refresh(id);
+}
+
+/** Voor slepen in de pipeline. Geeft een foutmelding terug in plaats van te gooien. */
+export async function moveStory(id: string, status: StoryStatus): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await applyStatus(id, status);
+    refresh(id);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Opslaan mislukt" };
+  }
 }
 
 export async function setPublishDate(form: FormData) {
@@ -177,26 +194,4 @@ export async function deleteFile(storyId: string, form: FormData) {
   if (data) await supabase.storage.from("verhalen").remove([data.path]);
   await supabase.from("story_files").delete().eq("id", id);
   refresh(storyId);
-}
-
-// ---------- CTA ----------
-export async function saveCta(form: FormData) {
-  const { supabase } = await requireUser();
-  const id = str(form, "id");
-  const row = {
-    brand: str(form, "brand") ?? "firm24",
-    language: str(form, "language") ?? "nl",
-    number: Number(form.get("number")),
-    content: String(form.get("content") ?? "").trim(),
-  };
-  if (!row.content || !row.number) return;
-  if (id) await supabase.from("cta_variants").update(row).eq("id", id);
-  else await supabase.from("cta_variants").insert(row);
-  revalidatePath("/cta");
-}
-
-export async function deleteCta(form: FormData) {
-  const { supabase } = await requireUser();
-  await supabase.from("cta_variants").delete().eq("id", String(form.get("id")));
-  revalidatePath("/cta");
 }

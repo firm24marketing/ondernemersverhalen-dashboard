@@ -1,17 +1,17 @@
 import type { Brand, StoryStatus } from "./types";
 
-export const STATUSES: { key: StoryStatus; label: string; color: string }[] = [
-  { key: "aangemeld", label: "Aangemeld", color: "bg-gray-100 text-gray-700" },
-  { key: "vragenlijst_gestuurd", label: "Vragenlijst gestuurd", color: "bg-slate-100 text-slate-700" },
-  { key: "antwoorden_ontvangen", label: "Antwoorden binnen", color: "bg-amber-100 text-amber-800" },
-  { key: "verhaal_schrijven", label: "Verhaal maken", color: "bg-orange-100 text-orange-800" },
-  { key: "verhaal_check", label: "Eigen check", color: "bg-orange-100 text-orange-800" },
-  { key: "bij_ondernemer", label: "Bij ondernemer", color: "bg-violet-100 text-violet-800" },
-  { key: "aanpassingen", label: "Aanpassingen", color: "bg-rose-100 text-rose-800" },
-  { key: "akkoord", label: "Akkoord", color: "bg-sky-100 text-sky-800" },
-  { key: "ingepland", label: "Ingepland", color: "bg-blue-100 text-blue-800" },
-  { key: "live", label: "Live", color: "bg-green-100 text-green-800" },
-  { key: "geen_interesse", label: "Geen interesse", color: "bg-gray-100 text-gray-500" },
+export const STATUSES: { key: StoryStatus; label: string; color: string; dot: string }[] = [
+  { key: "aangemeld", label: "Aangemeld", color: "bg-gray-100 text-gray-700", dot: "bg-gray-400" },
+  { key: "vragenlijst_gestuurd", label: "Vragenlijst gestuurd", color: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
+  { key: "antwoorden_ontvangen", label: "Antwoorden binnen", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
+  { key: "verhaal_schrijven", label: "Verhaal maken", color: "bg-orange-100 text-orange-800", dot: "bg-orange-500" },
+  { key: "verhaal_check", label: "Eigen check", color: "bg-orange-100 text-orange-800", dot: "bg-orange-400" },
+  { key: "bij_ondernemer", label: "Bij ondernemer", color: "bg-violet-100 text-violet-800", dot: "bg-violet-500" },
+  { key: "aanpassingen", label: "Aanpassingen", color: "bg-rose-100 text-rose-800", dot: "bg-rose-500" },
+  { key: "akkoord", label: "Akkoord", color: "bg-sky-100 text-sky-800", dot: "bg-sky-500" },
+  { key: "ingepland", label: "Ingepland", color: "bg-blue-100 text-blue-800", dot: "bg-blue-600" },
+  { key: "live", label: "Live", color: "bg-green-100 text-green-800", dot: "bg-green-500" },
+  { key: "geen_interesse", label: "Geen interesse", color: "bg-gray-100 text-gray-500", dot: "bg-gray-300" },
 ];
 
 export const PIPELINE: StoryStatus[] = STATUSES.map((s) => s.key).filter(
