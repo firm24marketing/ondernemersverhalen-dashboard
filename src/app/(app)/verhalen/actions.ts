@@ -195,3 +195,23 @@ export async function deleteFile(storyId: string, form: FormData) {
   await supabase.from("story_files").delete().eq("id", id);
   refresh(storyId);
 }
+
+/** Meerdere verhalen tegelijk naar een status (bulk vanuit de pipeline). */
+export async function moveStories(ids: string[], status: StoryStatus): Promise<{ ok: boolean; count?: number; error?: string }> {
+  try {
+    const { supabase } = await requireUser();
+    if (!STATUSES.some((s) => s.key === status)) throw new Error("Onbekende status");
+    if (!ids.length) return { ok: true, count: 0 };
+    let count = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error, count: c } = await supabase.from("stories")
+        .update({ status }, { count: "exact" }).in("id", ids.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      count += c ?? 0;
+    }
+    revalidatePath("/", "layout");
+    return { ok: true, count };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Verplaatsen mislukt" };
+  }
+}
