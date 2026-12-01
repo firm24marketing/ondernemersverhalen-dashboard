@@ -50,7 +50,7 @@ export function StoryCard({ s }: { s: Story }) {
               <IconClock className="h-3 w-3" />{short(s.follow_up_at)}
             </span>
           )}
-          {s.status_note && <span className="max-w-full truncate rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">{s.status_note}</span>}
+          {s.status_note && !(needsPhoto && /^foto nog$/i.test(s.status_note.trim())) && <span className="max-w-full truncate rounded-md bg-amber-50 px-1.5 py-0.5 text-amber-800">{s.status_note}</span>}
         </div>
       )}
     </Link>

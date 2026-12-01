@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Story, StoryStatus } from "@/lib/types";
-import { PIPELINE, STATUSES, statusInfo } from "@/lib/status";
+import { PIPELINE, PIPELINE_COLUMNS, SELECTABLE, columnOf, statusInfo } from "@/lib/status";
 import { moveStories, moveStory } from "@/app/(app)/verhalen/actions";
 import { StoryCard } from "./StoryCard";
 import { IconCheck } from "./icons";
@@ -25,7 +25,7 @@ export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: 
   useEffect(() => setStories(initial), [initial]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3000); return () => clearTimeout(t); }, [toast]);
 
-  const sorted = (key: StoryStatus) => stories.filter((s) => s.status === key).sort((a, b) => {
+  const sorted = (key: StoryStatus) => stories.filter((s) => columnOf(s.status) === key).sort((a, b) => {
     const x = a.last_activity ?? "", y = b.last_activity ?? "";
     return order === "oud" ? x.localeCompare(y) : y.localeCompare(x);
   });
@@ -40,7 +40,7 @@ export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: 
     setOver(null); setDragId(null);
     if (!id) return;
     const s = stories.find((x) => x.id === id);
-    if (!s || s.status === status) return;
+    if (!s || columnOf(s.status) === status) return;
     const prev = stories;
     apply([id], status);
     start(async () => {
@@ -89,10 +89,10 @@ export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: 
 
       <div className="-mx-8 overflow-x-auto px-8 pb-24">
         <div className="flex gap-4">
-          {PIPELINE.map((key) => {
+          {PIPELINE_COLUMNS.map((key) => {
             const col = sorted(key);
             const info = statusInfo(key);
-            const active = !selecting && over === key && dragId && stories.find((s) => s.id === dragId)?.status !== key;
+            const active = !selecting && over === key && dragId && columnOf(stories.find((s) => s.id === dragId)?.status ?? key) !== key;
             const allSel = col.length > 0 && col.every((s) => selected.has(s.id));
             return (
               <section key={key} {...zoneProps(key)}
@@ -148,7 +148,7 @@ export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: 
             <span className="text-sm font-medium text-gray-800 tabular-nums">{selected.size} geselecteerd</span>
             <span className="text-sm text-gray-400">→</span>
             <select value={target} onChange={(e) => setTarget(e.target.value as StoryStatus)} className="input w-52 py-1.5">
-              {STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              {SELECTABLE.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
             <button type="button" className="btn" disabled={!selected.size || busy} onClick={bulkMove}>
               {busy ? "Bezig…" : "Verplaatsen"}
@@ -161,7 +161,7 @@ export function PipelineBoard({ stories: initial, order = "nieuw" }: { stories: 
       {/* Extra dropzones tijdens slepen */}
       <div className={`fixed inset-x-0 bottom-6 z-20 flex justify-center gap-3 transition ${dragId ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"}`}>
         {(["live", "geen_interesse"] as StoryStatus[]).map((k) => {
-          const info = STATUSES.find((s) => s.key === k)!;
+          const info = statusInfo(k);
           return (
             <div key={k} {...zoneProps(k)}
               className={`flex items-center gap-2 rounded-xl border-2 border-dashed px-6 py-3 text-sm font-medium shadow-lg backdrop-blur transition ${over === k ? "border-firm24 bg-firm24/10 text-firm24" : "border-gray-300 bg-white/90 text-gray-600"}`}>

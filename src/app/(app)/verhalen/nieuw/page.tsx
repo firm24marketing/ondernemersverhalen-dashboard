@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createStory } from "../actions";
 import { getBrandFilter } from "@/lib/brand";
-import { STATUSES } from "@/lib/status";
+import { SELECTABLE } from "@/lib/status";
 import { SubmitButton } from "@/components/SubmitButton";
 import { IconArrowLeft } from "@/components/icons";
 
@@ -26,7 +26,7 @@ export default async function NewStoryPage() {
           <div><label className="label">Taal</label>
             <select name="language" className="input"><option value="nl">Nederlands</option><option value="en">Engels</option></select></div>
           <div><label className="label">Status</label>
-            <select name="status" className="input">{STATUSES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
+            <select name="status" className="input">{SELECTABLE.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}</select></div>
           <div><label className="label">1e reactie</label><input name="first_response_at" type="date" className="input" /></div>
         </div>
         <div className="flex justify-end"><SubmitButton pendingText="Aanmaken…">Verhaal aanmaken</SubmitButton></div>

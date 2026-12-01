@@ -1,11 +1,11 @@
 import type { Brand, StoryStatus } from "./types";
 
-export const STATUSES: { key: StoryStatus; label: string; color: string; dot: string }[] = [
+export const STATUSES: { key: StoryStatus; label: string; color: string; dot: string; hidden?: boolean }[] = [
   { key: "aangemeld", label: "Aangemeld", color: "bg-gray-100 text-gray-700", dot: "bg-gray-400" },
   { key: "vragenlijst_gestuurd", label: "Vragenlijst gestuurd", color: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
-  { key: "antwoorden_ontvangen", label: "Antwoorden binnen", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
+  { key: "antwoorden_ontvangen", label: "Antwoorden binnen", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500", hidden: true },
   { key: "verhaal_schrijven", label: "Verhaal maken", color: "bg-orange-100 text-orange-800", dot: "bg-orange-500" },
-  { key: "verhaal_check", label: "Eigen check", color: "bg-orange-100 text-orange-800", dot: "bg-orange-400" },
+  { key: "verhaal_check", label: "Eigen check", color: "bg-orange-100 text-orange-800", dot: "bg-orange-400", hidden: true },
   { key: "bij_ondernemer", label: "Bij ondernemer", color: "bg-violet-100 text-violet-800", dot: "bg-violet-500" },
   { key: "aanpassingen", label: "Aanpassingen", color: "bg-rose-100 text-rose-800", dot: "bg-rose-500" },
   { key: "akkoord", label: "Akkoord", color: "bg-sky-100 text-sky-800", dot: "bg-sky-500" },
@@ -14,9 +14,20 @@ export const STATUSES: { key: StoryStatus; label: string; color: string; dot: st
   { key: "geen_interesse", label: "Geen interesse", color: "bg-gray-100 text-gray-500", dot: "bg-gray-300" },
 ];
 
+/** Alle statussen die in de pipeline horen (ook de verborgen, zodat oude verhalen niet wegvallen). */
 export const PIPELINE: StoryStatus[] = STATUSES.map((s) => s.key).filter(
   (k) => k !== "live" && k !== "geen_interesse",
 );
+
+/** Statussen die je kunt kiezen. "Antwoorden binnen" en "Eigen check" zijn uitgezet (1-12-2026). */
+export const SELECTABLE = STATUSES.filter((s) => !s.hidden);
+
+/** Kolommen in de pipeline. */
+export const PIPELINE_COLUMNS: StoryStatus[] = PIPELINE.filter((k) => !STATUSES.find((s) => s.key === k)?.hidden);
+
+/** In welke kolom een verhaal staat; verborgen statussen vallen onder "Verhaal maken". */
+export const columnOf = (s: StoryStatus): StoryStatus =>
+  s === "antwoorden_ontvangen" || s === "verhaal_check" ? "verhaal_schrijven" : s;
 
 export const statusInfo = (s: StoryStatus) => STATUSES.find((x) => x.key === s)!;
 
