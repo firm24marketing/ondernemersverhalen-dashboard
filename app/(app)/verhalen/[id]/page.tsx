@@ -73,7 +73,7 @@ export default async function StoryPage({ params, searchParams }: {
     supabase.from("stories").select("*, story_people(*)").eq("id", id).maybeSingle(),
     supabase.from("story_files").select("*").eq("story_id", id).order("created_at", { ascending: false }),
     supabase.from("story_events").select("*").eq("story_id", id).order("created_at", { ascending: false }),
-    tab === "interview"
+    tab === "interview" || tab === "verhaal"
       ? supabase.from("interview_answers").select("nr, antwoord").eq("story_id", id)
       : Promise.resolve({ data: null, error: null }),
   ]);
