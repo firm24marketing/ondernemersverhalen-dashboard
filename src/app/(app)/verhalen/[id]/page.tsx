@@ -6,6 +6,7 @@ import { displayName, sortPeople } from "@/lib/data";
 import { buildAltText } from "@/lib/strapi";
 import { addNote, deleteFile, deleteStory, removePerson, savePerson, updateStory } from "../actions";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { InterviewEditor } from "@/components/InterviewEditor";
 import { FileUploader } from "@/components/FileUploader";
 import { PhotoTool } from "@/components/PhotoTool";
 import { StatusSelect } from "@/components/StatusSelect";
@@ -15,6 +16,7 @@ import { IconArrowLeft, IconDoc, IconExternal, IconImage, IconPlus } from "@/com
 
 const TABS = [
   { key: "overzicht", label: "Overzicht" },
+  { key: "interview", label: "Interview" },
   { key: "verhaal", label: "Verhaal" },
   { key: "foto", label: "Foto & bestanden" },
   { key: "historie", label: "Historie" },
@@ -66,10 +68,13 @@ export default async function StoryPage({ params, searchParams }: {
   const { id } = await params;
   const tab = (await searchParams).tab ?? "overzicht";
   const supabase = await createClient();
-  const [{ data: storyRow }, { data: filesData }, { data: eventsData }] = await Promise.all([
+  const [{ data: storyRow }, { data: filesData }, { data: eventsData }, interviewRes] = await Promise.all([
     supabase.from("stories").select("*, story_people(*)").eq("id", id).maybeSingle(),
     supabase.from("story_files").select("*").eq("story_id", id).order("created_at", { ascending: false }),
     supabase.from("story_events").select("*").eq("story_id", id).order("created_at", { ascending: false }),
+    tab === "interview"
+      ? supabase.from("interview_answers").select("nr, antwoord").eq("story_id", id)
+      : Promise.resolve({ data: null, error: null }),
   ]);
   if (!storyRow) notFound();
   const story = storyRow as Story;
@@ -227,6 +232,17 @@ export default async function StoryPage({ params, searchParams }: {
             </form>
           </div>
         </div>
+      )}
+
+      {tab === "interview" && (
+        <InterviewEditor
+          storyId={id}
+          lang={story.language}
+          company={story.company_name ?? ""}
+          names={people.map((p) => p.name)}
+          initial={Array.from({ length: 16 }, (_, i) => (interviewRes.data as { nr: number; antwoord: string }[] | null)?.find((r) => r.nr === i + 1)?.antwoord ?? "")}
+          tableMissing={!!interviewRes.error}
+        />
       )}
 
       {tab === "verhaal" && (

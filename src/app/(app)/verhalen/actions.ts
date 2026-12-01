@@ -215,3 +215,20 @@ export async function moveStories(ids: string[], status: StoryStatus): Promise<{
     return { ok: false, error: e instanceof Error ? e.message : "Verplaatsen mislukt" };
   }
 }
+
+/** Interview-antwoorden (16) opslaan in interview_answers. */
+export async function saveInterview(storyId: string, answers: string[]): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { supabase } = await requireUser();
+    const rows = Array.from({ length: 16 }, (_, i) => ({ story_id: storyId, nr: i + 1, antwoord: (answers[i] ?? "").trim() }));
+    const { error } = await supabase.from("interview_answers").upsert(rows, { onConflict: "story_id,nr" });
+    if (error) throw new Error(error.message);
+    const filled = rows.filter((r) => r.antwoord).length;
+    await supabase.from("story_events").insert({ story_id: storyId, type: "systeem", message: `Interview opgeslagen (${filled} van 16 antwoorden ingevuld)` });
+    revalidatePath(`/verhalen/${storyId}`);
+    return { ok: true };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "Opslaan mislukt";
+    return { ok: false, error: /interview_answers/.test(msg) && /does not exist|schema cache/.test(msg) ? "De tabel interview_answers bestaat nog niet. Draai eerst migratie 0008 in Supabase." : msg };
+  }
+}
