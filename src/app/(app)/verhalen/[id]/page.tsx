@@ -7,6 +7,7 @@ import { buildAltText } from "@/lib/strapi";
 import { addNote, deleteFile, deleteStory, removePerson, savePerson, updateStory } from "../actions";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { InterviewEditor } from "@/components/InterviewEditor";
+import { StoryDocxButton } from "@/components/StoryDocxButton";
 import { FileUploader } from "@/components/FileUploader";
 import { PhotoTool } from "@/components/PhotoTool";
 import { StatusSelect } from "@/components/StatusSelect";
@@ -72,7 +73,7 @@ export default async function StoryPage({ params, searchParams }: {
     supabase.from("stories").select("*, story_people(*)").eq("id", id).maybeSingle(),
     supabase.from("story_files").select("*").eq("story_id", id).order("created_at", { ascending: false }),
     supabase.from("story_events").select("*").eq("story_id", id).order("created_at", { ascending: false }),
-    tab === "interview"
+    tab === "interview" || tab === "verhaal"
       ? supabase.from("interview_answers").select("nr, antwoord").eq("story_id", id)
       : Promise.resolve({ data: null, error: null }),
   ]);
@@ -248,7 +249,16 @@ export default async function StoryPage({ params, searchParams }: {
       {tab === "verhaal" && (
         <form action={update} className="max-w-3xl space-y-4">
           <RichTextEditor name="story_markdown" initial={story.story_markdown ?? ""} />
-          <div className="flex justify-end"><SubmitButton>Verhaal opslaan</SubmitButton></div>
+          <div className="flex items-start justify-between gap-3">
+            <StoryDocxButton
+              lang={story.language}
+              company={story.company_name ?? ""}
+              names={people.map((p) => p.name)}
+              story={story.story_markdown ?? ""}
+              answers={Array.from({ length: 16 }, (_, i) => (interviewRes.data as { nr: number; antwoord: string }[] | null)?.find((r) => r.nr === i + 1)?.antwoord ?? "")}
+            />
+            <SubmitButton>Verhaal opslaan</SubmitButton>
+          </div>
         </form>
       )}
 
