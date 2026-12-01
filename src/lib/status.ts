@@ -5,7 +5,7 @@ export const STATUSES: { key: StoryStatus; label: string; color: string; dot: st
   { key: "vragenlijst_gestuurd", label: "Vragenlijst gestuurd", color: "bg-slate-100 text-slate-700", dot: "bg-slate-500" },
   { key: "antwoorden_ontvangen", label: "Antwoorden binnen", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500", hidden: true },
   { key: "verhaal_schrijven", label: "Verhaal maken", color: "bg-orange-100 text-orange-800", dot: "bg-orange-500" },
-  { key: "verhaal_check", label: "Eigen check", color: "bg-orange-100 text-orange-800", dot: "bg-orange-400", hidden: true },
+  { key: "verhaal_check", label: "Verhaal gemaakt", color: "bg-yellow-100 text-yellow-800", dot: "bg-yellow-500" },
   { key: "bij_ondernemer", label: "Bij ondernemer", color: "bg-violet-100 text-violet-800", dot: "bg-violet-500" },
   { key: "aanpassingen", label: "Aanpassingen", color: "bg-rose-100 text-rose-800", dot: "bg-rose-500" },
   { key: "akkoord", label: "Akkoord", color: "bg-sky-100 text-sky-800", dot: "bg-sky-500" },
@@ -19,15 +19,15 @@ export const PIPELINE: StoryStatus[] = STATUSES.map((s) => s.key).filter(
   (k) => k !== "live" && k !== "geen_interesse",
 );
 
-/** Statussen die je kunt kiezen. "Antwoorden binnen" en "Eigen check" zijn uitgezet (1-12-2026). */
+/** Statussen die je kunt kiezen. "Antwoorden binnen" is uitgezet (1-12-2026). "verhaal_check" is sinds 1-12-2026 "Verhaal gemaakt": de geplande verhalentaak zet een geschreven verhaal hier neer. */
 export const SELECTABLE = STATUSES.filter((s) => !s.hidden);
 
 /** Kolommen in de pipeline. */
 export const PIPELINE_COLUMNS: StoryStatus[] = PIPELINE.filter((k) => !STATUSES.find((s) => s.key === k)?.hidden);
 
-/** In welke kolom een verhaal staat; verborgen statussen vallen onder "Verhaal maken". */
+/** In welke kolom een verhaal staat; de verborgen status "Antwoorden binnen" valt onder "Verhaal maken". */
 export const columnOf = (s: StoryStatus): StoryStatus =>
-  s === "antwoorden_ontvangen" || s === "verhaal_check" ? "verhaal_schrijven" : s;
+  s === "antwoorden_ontvangen" ? "verhaal_schrijven" : s;
 
 export const statusInfo = (s: StoryStatus) => STATUSES.find((x) => x.key === s)!;
 
