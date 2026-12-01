@@ -5,7 +5,9 @@ Draait eerst gate.py. Slaagt die, dan zet het v2 om naar de dashboardnotatie (ge
 tussenkop = alinea die helemaal **vet** is, pull quote = alinea die helemaal *cursief* is)
 en schrijft <werkmap>/<slug>-dashboard.sql. Voer dat bestand ongewijzigd uit met de
 Supabase-connector (execute_sql, project bauwzvnqhcqqgeqfsbrb). Het overschrijft nooit een
-bestaand verhaal: alleen als story_markdown nog leeg is."""
+bestaand verhaal: alleen als story_markdown nog leeg is. In dezelfde query gaat de status van
+'verhaal_schrijven' (kolom Verhaal maken) naar 'verhaal_check' (kolom Verhaal gemaakt); een andere
+status blijft ongemoeid."""
 import sys, os, re, subprocess, secrets
 
 def fail(msg): print("GEWEIGERD: " + msg); sys.exit(1)
@@ -41,12 +43,13 @@ def main():
     md = naar_markdown(open(os.path.join(w, f"{slug}-v2.md"), encoding="utf-8").read())
     if "—" in md or re.search(r"firm\s?24", md, re.I): fail("em-dash of Firm24 in het verhaal")
     sql = f"""with upd as (
-  update public.stories set story_markdown = {dq(md)}
+  update public.stories set story_markdown = {dq(md)},
+    status = case when status = 'verhaal_schrijven' then 'verhaal_check'::public.story_status else status end
   where id = '{sid}' and coalesce(story_markdown, '') = ''
   returning id, company_name
 ), ev as (
   insert into public.story_events (story_id, type, message)
-  select id, 'systeem', 'Verhaal geschreven door Claude (geplande taak), klaar om te controleren in het tabblad Verhaal' from upd
+  select id, 'systeem', 'Verhaal geschreven door Claude (geplande taak), staat in Verhaal gemaakt, klaar om te controleren in het tabblad Verhaal' from upd
   returning story_id
 )
 insert into public.story_log (story_id, bedrijf, vorm, opening, toon, ruggengraat)
