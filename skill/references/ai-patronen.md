@@ -45,6 +45,36 @@ Goede koppen komen uit de tekst zelf en zijn concreet: "Geen typische ICT'er", "
 
 **"Tot slot" of een afrondende alinea na de gouden tip.** Het verhaal eindigt bij de gouden tip. Klaar.
 
+## De verteller op de voorgrond
+
+Nu de oude patronen eruit zijn, is dit het patroon dat overblijft: een verteller die eerst een tegenstelling, een verwachting of een woordspeling opbouwt voordat hij de informatie geeft. Eén keer kan zo'n zin werken. Komt hij in elke sectie terug, dan herkent de lezer een kunstje, en dan gaat het verhaal over de schrijver in plaats van over de ondernemer.
+
+Herkenbare vormen:
+
+- Een sectie openen met wat iemand zou verwachten ("Wie zijn werk kent, zou verwachten dat...") om het daarna te ontkrachten ("Het tegendeel is waar.").
+- Een gewoon feit verpakken als raadsel: "Waar het plan niet klopte, was de klok." Bedoeld is: de vergunningen duurden langer.
+- "Wat hij verkoopt, is een vertaling." / "Het bracht ook iets anders." / "En dan is er nog iets kleins." Aankondigingen in plaats van inhoud.
+- Een alinea sluiten met een zin die klinkt alsof hij op een tegeltje moet: "Voor iemand die... is dat geen kleine zin." Eén keer per verhaal, hooguit.
+- In bijna elke sectie een tegenstelling ontdekken.
+- Steeds terugkomen op het beeld uit de opening, en het telkens uitleggen.
+- Na een concreet feit nog een algemene reflectie toevoegen.
+
+De toets: kan dezelfde informatie in een gewone zin? Dan is de gewone zin bijna altijd beter. Een goede zin mag mooi zijn, maar hoeft geen aandacht voor zichzelf te vragen. Deze lijst is geen verbodslijst (een steeds langere verbodslijst levert geforceerde alternatieven op); `check.py` meldt een paar van deze formuleringen als LET OP, de rest moet je zelf zien.
+
+## Herhaling van betekenis
+
+Hetzelfde twee keer zeggen in andere woorden is moeilijker te zien dan een herhaald woord:
+
+- een opening die in de eerste alinea opnieuw wordt verteld;
+- een parafrase die meteen door een quote met dezelfde inhoud wordt gevolgd (of andersom: de opening van Refine Strategy vertelt in de tweede zin wat het citaat erna nog eens zegt);
+- een kop die de volgende zin al weggeeft;
+- een les die in de gouden tip terugkomt nadat hij al in het verhaal is uitgelegd;
+- een afsluitende zin die het citaat ervoor samenvat ("Zijn eigen tip gaat over twee dingen." gevolgd door een quote over twee dingen).
+
+Vraag per alinea in een paar woorden: wat weet de lezer hierna dat hij ervoor niet wist? Twee alinea's met hetzelfde antwoord worden er één.
+
 ## Wat wél mag en wat vaak weggepoetst wordt
 
 Spreektaal, grof taalgebruik, Engelse woorden en rare formuleringen van de ondernemer zelf. "Een shitload aan business coaches." "Keihard op m'n bekkie gaan." "It is hard. :)" "Wij zijn niet vies van werken." Dit is geen slordigheid, dit is de stem. Laat het staan, tussen aanhalingstekens.
+
+Taalfouten zijn iets anders dan stem. In een quote corrigeer je spelfouten, d/t-fouten, dubbele woorden en ontbrekende spaties als de betekenis daardoor niet verandert: "toch wordt je vooral gevraagd om dat je al iets kan" wordt "toch word je vooral gevraagd omdat je al iets kan". Nooit verander je binnen een quote de betekenis, de stelligheid ("misschien" blijft "misschien"), de emotie, de omvang van een resultaat, de volgorde van gebeurtenissen of de woordkeus die de persoon kenmerkt. Is er meer nodig dan een taalcorrectie, dan wordt het een parafrase zonder aanhalingstekens. `gate.py` controleert dit: een quote die niet vrijwel letterlijk in het interview staat, houdt het verhaal tegen.
