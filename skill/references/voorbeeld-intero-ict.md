@@ -70,4 +70,6 @@ Dezelfde bron, geschreven volgens de oude werkwijze. Het is foutloos en toch nie
 
 **Kopjes.** "Geen typische ICT'er", "De klant die hij niet wilde", "Sinds 1 augustus": concreet, uit het verhaal zelf, geen ritme, geen tweedeling. "Nooit tevreden met één vakantie per jaar" en "Aardig zijn is ook een strategie" zijn stellingen die op een PowerPoint-slide hadden kunnen staan.
 
+**Waar het voorbeeld van de regels afwijkt.** De opening heeft vier zinnen en het verhaal noemt Hans steeds "Van de Put". Dat is geen fout van het voorbeeld: het laat zien dat de regels richtlijnen zijn voor een goed verhaal, niet andersom. De skill gebruikt standaard de voornaam en een opening van twee tot vier zinnen; dit voorbeeld leert je hoe diep je gaat, niet welke vorm of aanspreekvorm je kiest.
+
 **Wat hetzelfde bleef.** Beide versies zijn foutloos volgens de patronenlijst: geen em-dash, geen verboden woorden, opening in drie zinnen. Dat bewijst dat de patronenlijst noodzakelijk is maar niet voldoende. Een verhaal wordt niet goed door wat je weglaat.
