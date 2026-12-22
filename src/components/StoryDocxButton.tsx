@@ -1,14 +1,15 @@
 "use client";
 import { useState } from "react";
 import type { Lang } from "@/lib/interview";
+import type { Brand } from "@/lib/types";
 import { IconDoc } from "./icons";
 
 /**
  * Downloadt verhaal + interview als één Word-bestand (voor mail 3 aan de ondernemer).
  * Gebruikt de opgeslagen versie van het verhaal: sla eerst op als je net iets hebt aangepast.
  */
-export function StoryDocxButton({ lang, company, names, story, answers }: {
-  lang: Lang; company: string; names: string[]; story: string; answers: string[];
+export function StoryDocxButton({ lang, brand, company, names, story, answers }: {
+  lang: Lang; brand: Brand; company: string; names: string[]; story: string; answers: string[];
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export function StoryDocxButton({ lang, company, names, story, answers }: {
     try {
       const { buildStoryDocx, storyFileName } = await import("@/lib/storyDocx");
       const input = {
-        lang, story, answers,
+        lang, brand, story, answers,
         company: company || "[Bedrijfsnaam]",
         names: names.length ? names : ["[Naam ondernemer]"],
       };

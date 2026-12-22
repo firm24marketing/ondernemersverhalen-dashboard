@@ -29,7 +29,7 @@ export function interviewParagraphs(input: InterviewDocInput, pageBreakBefore = 
     children: [new TextRun({ text: interviewTitle(input), font: "Calibri", size: half(14), bold: true, color: BLACK })],
   }));
   out.push(new Paragraph({ spacing: { before: 0, after: 0, ...SINGLE }, children: [new TextRun({ text: "", font: "Calibri", size: half(11) })] }));
-  questionsFor(input.lang).forEach((q, i) => {
+  questionsFor(input.lang, input.brand).forEach((q, i) => {
     out.push(new Paragraph({
       spacing: { before: i === 0 ? 0 : pt(12), after: 0, ...SINGLE },
       children: [new TextRun({ text: `${i + 1}. ${q}`, font: "Calibri", size: half(12), bold: true, color: BLACK })],

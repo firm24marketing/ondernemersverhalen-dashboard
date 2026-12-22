@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase/server";
-import type { StoryStatus } from "@/lib/types";
+import type { Brand, StoryStatus } from "@/lib/types";
+import { questionCount } from "@/lib/interview";
 import { STATUSES } from "@/lib/status";
 
 const str = (f: FormData, k: string) => {
@@ -216,15 +217,18 @@ export async function moveStories(ids: string[], status: StoryStatus): Promise<{
   }
 }
 
-/** Interview-antwoorden (16) opslaan in interview_answers. */
+/** Interview-antwoorden opslaan in interview_answers; het merk van het verhaal bepaalt het aantal (Firm24 16, Ligo 17). */
 export async function saveInterview(storyId: string, answers: string[]): Promise<{ ok: boolean; error?: string }> {
   try {
     const { supabase } = await requireUser();
-    const rows = Array.from({ length: 16 }, (_, i) => ({ story_id: storyId, nr: i + 1, antwoord: (answers[i] ?? "").trim() }));
+    const { data: story, error: storyError } = await supabase.from("stories").select("brand").eq("id", storyId).single();
+    if (storyError) throw new Error(storyError.message);
+    const count = questionCount(story.brand as Brand);
+    const rows = Array.from({ length: count }, (_, i) => ({ story_id: storyId, nr: i + 1, antwoord: (answers[i] ?? "").trim() }));
     const { error } = await supabase.from("interview_answers").upsert(rows, { onConflict: "story_id,nr" });
     if (error) throw new Error(error.message);
     const filled = rows.filter((r) => r.antwoord).length;
-    await supabase.from("story_events").insert({ story_id: storyId, type: "systeem", message: `Interview opgeslagen (${filled} van 16 antwoorden ingevuld)` });
+    await supabase.from("story_events").insert({ story_id: storyId, type: "systeem", message: `Interview opgeslagen (${filled} van ${count} antwoorden ingevuld)` });
     revalidatePath(`/verhalen/${storyId}`);
     return { ok: true };
   } catch (e) {

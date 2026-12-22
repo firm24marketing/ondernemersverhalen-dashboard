@@ -57,7 +57,7 @@ function Para({ text, style }: { text: string; style: typeof s.answer }) {
 
 /** Interviewdeel. `breakBefore` zet het op een nieuwe pagina (voor later: verhaal bovenaan, interview erna). */
 export function InterviewSection({ input, breakBefore = false }: { input: InterviewDocInput; breakBefore?: boolean }) {
-  const qs = questionsFor(input.lang);
+  const qs = questionsFor(input.lang, input.brand);
   return (
     <View break={breakBefore}>
       <Text style={s.title}>{interviewTitle(input)}</Text>

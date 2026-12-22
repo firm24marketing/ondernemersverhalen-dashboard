@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { cleanAnswer, interviewFileName, questionsFor, splitPasted, type InterviewDocInput, type Lang } from "@/lib/interview";
+import { cleanAnswer, interviewFileName, questionCount, questionsFor, splitPasted, type InterviewDocInput, type Lang } from "@/lib/interview";
+import type { Brand } from "@/lib/types";
 import { saveInterview } from "@/app/(app)/verhalen/actions";
 import { IconCheck, IconDoc } from "./icons";
 
@@ -20,32 +21,33 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function InterviewEditor({ storyId, lang, company, names, initial, tableMissing }: {
-  storyId: string; lang: Lang; company: string; names: string[]; initial: string[]; tableMissing?: boolean;
+export function InterviewEditor({ storyId, lang, brand, company, names, initial, tableMissing }: {
+  storyId: string; lang: Lang; brand: Brand; company: string; names: string[]; initial: string[]; tableMissing?: boolean;
 }) {
-  const [answers, setAnswers] = useState<string[]>(() => Array.from({ length: 16 }, (_, i) => initial[i] ?? ""));
+  const count = questionCount(brand);
+  const [answers, setAnswers] = useState<string[]>(() => Array.from({ length: count }, (_, i) => initial[i] ?? ""));
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(initial.every((a) => !a));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, startSave] = useTransition();
   const [making, setMaking] = useState<"pdf" | "docx" | null>(null);
-  const qs = questionsFor(lang);
-  const input: InterviewDocInput = { lang, company: company || "[Bedrijfsnaam]", names: names.length ? names : ["[Naam ondernemer]"], answers };
+  const qs = questionsFor(lang, brand);
+  const input: InterviewDocInput = { lang, brand, company: company || "[Bedrijfsnaam]", names: names.length ? names : ["[Naam ondernemer]"], answers };
 
   useEffect(() => { if (!msg?.ok) return; const t = setTimeout(() => setMsg(null), 2500); return () => clearTimeout(t); }, [msg]);
 
   const set = (i: number, v: string) => { setAnswers((a) => a.map((x, j) => (j === i ? v : x))); setDirty(true); };
 
   function distribute() {
-    const { answers: found, found: n } = splitPasted(paste, lang);
+    const { answers: found, found: n } = splitPasted(paste, lang, brand);
     if (!n) {
       setMsg({ ok: false, text: "Geen genummerde vragen of antwoorden gevonden (1. … 2. … ). Plak het antwoord anders per vraag." });
       return;
     }
     if (answers.some((a) => a.trim()) && !window.confirm("Er staan al antwoorden. Overschrijven met de geplakte tekst?")) return;
     setAnswers(found); setDirty(true); setShowPaste(false); setPaste("");
-    setMsg({ ok: true, text: `${n} van 16 vragen herkend. Controleer de antwoorden en sla op.` });
+    setMsg({ ok: true, text: `${n} van ${count} vragen herkend. Controleer de antwoorden en sla op.` });
   }
 
   function save() {
@@ -93,7 +95,7 @@ export function InterviewEditor({ storyId, lang, company, names, initial, tableM
       <div className="card flex flex-wrap items-center gap-3 p-4">
         <div className="mr-auto">
           <div className="section-title">Interview · {lang === "en" ? "Engels" : "Nederlands"}</div>
-          <div className="text-xs text-gray-500">{filled} van 16 beantwoord{dirty ? " · niet opgeslagen wijzigingen" : ""}</div>
+          <div className="text-xs text-gray-500">{filled} van {count} beantwoord{dirty ? " · niet opgeslagen wijzigingen" : ""}</div>
         </div>
         <button type="button" className="btn-secondary" onClick={() => setShowPaste((v) => !v)}>{showPaste ? "Plakveld verbergen" : "Hele tekst plakken"}</button>
         <button type="button" className="btn-secondary" disabled={!!making} onClick={makeDocx}><IconDoc /> {making === "docx" ? "Bezig…" : "Download (Word)"}</button>
@@ -116,7 +118,9 @@ export function InterviewEditor({ storyId, lang, company, names, initial, tableM
               Aanhef en groet worden weggelaten, afgebroken regels aan elkaar geplakt. De antwoorden zelf blijven letterlijk zoals ze zijn.
             </p>
           </div>
-          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={10} className="input font-mono text-xs" placeholder={"1. Wat is/zijn de naam/namen ...\nJan Jansen\n\n2. Wat is de naam van de onderneming?\nVoorbeeld BV, www.voorbeeld.nl\n..."} />
+          <textarea value={paste} onChange={(e) => setPaste(e.target.value)} rows={10} className="input font-mono text-xs" placeholder={brand === "ligo"
+            ? `1. ${qs[0]}\nJan Jansen\n\n2. ${qs[1]}\nVoorbeeld BV, wij maken ...\n...`
+            : "1. Wat is/zijn de naam/namen ...\nJan Jansen\n\n2. Wat is de naam van de onderneming?\nVoorbeeld BV, www.voorbeeld.nl\n..."} />
           <div className="flex justify-end"><button type="button" className="btn" disabled={!paste.trim()} onClick={distribute}>Verdeel over de vragen</button></div>
         </div>
       )}
@@ -125,7 +129,7 @@ export function InterviewEditor({ storyId, lang, company, names, initial, tableM
         {qs.map((q, i) => (
           <div key={i} className="space-y-2 p-4">
             <label className="block text-sm font-semibold text-gray-900">{i + 1}. {q}</label>
-            <AutoText value={answers[i]} onChange={(v) => set(i, v)} placeholder={i === 15 ? "Optioneel. Leeg = “-” in het document" : "Antwoord"} />
+            <AutoText value={answers[i]} onChange={(v) => set(i, v)} placeholder={brand === "firm24" && i === count - 1 ? "Optioneel. Leeg = “-” in het document" : "Antwoord"} />
             {/[a-zà-ÿ]\.[A-Z]|[^\n.!?:]\n(?!\n)[a-zà-ÿ]/.test(answers[i]) && (
               <button type="button" onClick={() => set(i, cleanAnswer(answers[i]))} className="text-xs text-firm24 hover:underline">
                 Afgebroken regels herstellen

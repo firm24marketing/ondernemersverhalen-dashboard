@@ -14,6 +14,7 @@ import { StatusSelect } from "@/components/StatusSelect";
 import { ConfirmButton, SubmitButton } from "@/components/SubmitButton";
 import { initialsOf } from "@/components/StoryCard";
 import { IconArrowLeft, IconDoc, IconExternal, IconImage, IconPlus } from "@/components/icons";
+import { questionCount } from "@/lib/interview";
 
 const TABS = [
   { key: "overzicht", label: "Overzicht" },
@@ -90,6 +91,8 @@ export default async function StoryPage({ params, searchParams }: {
   }
   const finalPhoto = files.find((f) => f.kind === "foto_definitief");
   const photoUrl = finalPhoto ? signed.get(finalPhoto.path) : undefined;
+  const answerRows = interviewRes.data as { nr: number; antwoord: string }[] | null;
+  const answers = Array.from({ length: questionCount(story.brand) }, (_, i) => answerRows?.find((r) => r.nr === i + 1)?.antwoord ?? "");
   const update = updateStory.bind(null, id);
   const docUrl = story.story_doc_url ?? story.interview_doc_url;
   const brandTone = story.brand === "ligo" ? "bg-ligo/10 text-ligo" : "bg-firm24/10 text-firm24";
@@ -239,9 +242,10 @@ export default async function StoryPage({ params, searchParams }: {
         <InterviewEditor
           storyId={id}
           lang={story.language}
+          brand={story.brand}
           company={story.company_name ?? ""}
           names={people.map((p) => p.name)}
-          initial={Array.from({ length: 16 }, (_, i) => (interviewRes.data as { nr: number; antwoord: string }[] | null)?.find((r) => r.nr === i + 1)?.antwoord ?? "")}
+          initial={answers}
           tableMissing={!!interviewRes.error}
         />
       )}
@@ -252,10 +256,11 @@ export default async function StoryPage({ params, searchParams }: {
           <div className="flex items-start justify-between gap-3">
             <StoryDocxButton
               lang={story.language}
+              brand={story.brand}
               company={story.company_name ?? ""}
               names={people.map((p) => p.name)}
               story={story.story_markdown ?? ""}
-              answers={Array.from({ length: 16 }, (_, i) => (interviewRes.data as { nr: number; antwoord: string }[] | null)?.find((r) => r.nr === i + 1)?.antwoord ?? "")}
+              answers={answers}
             />
             <SubmitButton>Verhaal opslaan</SubmitButton>
           </div>
